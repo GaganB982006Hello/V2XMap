@@ -39,7 +39,7 @@ function haversine(lat1, lon1, lat2, lon2) {
 async function startSimulation(startLat, startLng, endLat, endLng) {
     console.log(`Fetching route from OSRM: ${startLat},${startLng} to ${endLat},${endLng}`);
     try {
-        const res = await fetch(`http://router.project-osrm.org/route/v1/driving/${startLng},${startLat};${endLng},${endLat}?overview=full&geometries=geojson`);
+        const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${startLng},${startLat};${endLng},${endLat}?overview=full&geometries=geojson`);
         const data = await res.json();
         
         if (!data.routes || data.routes.length === 0) {
