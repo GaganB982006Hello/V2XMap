@@ -64,8 +64,7 @@ async function startSimulation(startLat, startLng, endLat, endLng) {
         
         const NUM_VEHICLES = 40;
         for (let i = 0; i < NUM_VEHICLES; i++) {
-            let distOffset = (Math.random() * 10 - 1); // -1 to +9 km around start
-            if (distOffset < 0) distOffset = 0;
+            let distOffset = i === 0 ? 0 : Math.random() * 10; // Ego starts at 0, others 0-10km ahead
             
             vehicles.push({
                 id: i === 0 ? 'V-100' : `V-${i + 100}`,
