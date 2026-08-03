@@ -46,10 +46,11 @@ function MapUpdater({ center, isFollowing }) {
   return null;
 }
 
-function MapEvents({ onInteract }) {
+function MapEvents({ onInteract, onClick }) {
     useMapEvents({
-        dragstart: () => onInteract(),
-        zoomstart: () => onInteract(),
+        dragstart: () => onInteract && onInteract(),
+        zoomstart: () => onInteract && onInteract(),
+        click: (e) => onClick && onClick(e),
     });
     return null;
 }
@@ -66,6 +67,7 @@ export default function Dashboard() {
   const [endQuery, setEndQuery] = useState('Pune');
   const [isLoading, setIsLoading] = useState(false);
   const [isFollowing, setIsFollowing] = useState(true);
+  const [isPickingOnMap, setIsPickingOnMap] = useState(false);
 
   useEffect(() => {
     const wsUrl = import.meta.env.VITE_WS_URL || 'ws://localhost:3001';
@@ -154,6 +156,13 @@ export default function Dashboard() {
     <div className="relative w-full h-[800px] rounded-xl overflow-hidden border border-white/10 shadow-2xl bg-[#0B0F19]">
       
       {!navigationMode ? (
+          isPickingOnMap ? (
+              <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[2000] glass-panel px-6 py-4 flex items-center gap-4 shadow-2xl border border-primary animate-fade-in pointer-events-auto">
+                  <MapPin size={24} className="text-primary animate-bounce" />
+                  <span className="text-white font-bold tracking-wide text-sm">Click anywhere on the map to set destination</span>
+                  <button onClick={() => setIsPickingOnMap(false)} className="ml-4 text-xs bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded text-white transition-colors border border-white/20">Cancel</button>
+              </div>
+          ) : (
           <div className="absolute inset-0 z-[2000] flex items-center justify-center bg-black/50 backdrop-blur-sm">
               <div className="glass-panel p-8 w-full max-w-md flex flex-col gap-6 shadow-2xl border-t-4 border-t-primary relative">
                   <div className="text-center">
@@ -186,8 +195,11 @@ export default function Dashboard() {
                               value={endQuery}
                               onChange={(e) => setEndQuery(e.target.value)}
                               placeholder="Destination address or landmark" 
-                              className="w-full bg-black/40 border border-white/10 rounded-lg py-2.5 pl-10 pr-3 text-white focus:outline-none focus:border-primary transition-colors"
+                              className="w-full bg-black/40 border border-white/10 rounded-lg py-2.5 pl-10 pr-10 text-white focus:outline-none focus:border-primary transition-colors"
                           />
+                          <button onClick={() => setIsPickingOnMap(true)} className="absolute right-3 top-3 hover:text-primary transition-colors" title="Pick on Map">
+                              <MapIcon size={18} className="text-textMuted hover:text-primary" />
+                          </button>
                       </div>
                   </div>
 
@@ -202,6 +214,7 @@ export default function Dashboard() {
                   {!connected && <p className="text-critical text-xs text-center font-bold">Waiting for V2X Server connection...</p>}
               </div>
           </div>
+          )
       ) : null}
 
       {/* Map Layer */}
@@ -217,7 +230,15 @@ export default function Dashboard() {
                attribution='&copy; <a href="https://carto.com/">Carto</a>'
             />
             <ZoomControl position="topleft" />
-            <MapEvents onInteract={() => setIsFollowing(false)} />
+            <MapEvents 
+                onInteract={() => setIsFollowing(false)} 
+                onClick={(e) => {
+                    if (isPickingOnMap) {
+                        setEndQuery(`${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`);
+                        setIsPickingOnMap(false);
+                    }
+                }}
+            />
 
             {myVehicle && <MapUpdater center={myVehicle} isFollowing={isFollowing} />}
             
@@ -262,6 +283,18 @@ export default function Dashboard() {
 
       {navigationMode && (
           <>
+            {/* Exit / New Route Button */}
+            <div className="absolute top-[20px] left-4 z-[1000] pointer-events-auto">
+                <button 
+                    onClick={() => { setNavigationMode(false); setEgoStats({}); setEvents([]); setVehicles([]); }}
+                    className="bg-card/90 border border-white/20 px-4 py-2 rounded-lg shadow-xl hover:bg-critical/20 hover:border-critical/50 transition-colors flex items-center justify-center gap-2 text-white font-bold text-sm"
+                    title="End Navigation and Start New Route"
+                >
+                    <MapPin size={16} className="text-critical" />
+                    New Route
+                </button>
+            </div>
+
             {/* Re-center Button */}
             {!isFollowing && (
                 <div className="absolute top-[80px] left-4 z-[1000] pointer-events-auto">
